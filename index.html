@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>关系三分测 — 小三 / 原配 / 渣男</title>
+<style>
+:root{--bg:#fff7f0;--card:#fff;--accent:#ff6b6b;--muted:#6b6b6b;--glass: rgba(255,255,255,0.8);}
+*{box-sizing:border-box;}
+body{margin:0;font-family: "Noto Sans SC", "Helvetica Neue", Arial;background: linear-gradient(180deg,#fffefc 0%,#fff7f0 60%);color:#222;-webkit-font-smoothing:antialiased;}
+.wrap{max-width:880px;margin:36px auto;padding:22px;}
+header{display:flex;align-items:center;gap:16px;margin-bottom:18px;}
+.logo{width:64px;height:64px;border-radius:12px;background:linear-gradient(135deg,var(--accent),#ffb199);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:20px;box-shadow:0 6px 18px rgba(255,107,107,0.14);}
+h1{margin:0;font-size:20px;}
+p.lead{margin:4px 0 0;color:var(--muted);font-size:13px;}
+.card{background:var(--card);border-radius:14px;padding:18px;box-shadow:0 10px 30px rgba(30,30,30,0.06);}
+.progress{height:10px;background:#f0e6e6;border-radius:999px;overflow:hidden;margin-bottom:14px;}
+.progress > i{display:block;height:100%;width:0%;background:linear-gradient(90deg,var(--accent),#ffb199);transition:width .35s ease}
+.question-wrap{min-height:180px;display:flex;flex-direction:column;gap:12px;}
+.q-title{font-weight:700;}
+.options{display:grid;gap:10px;}
+.opt{border-radius:10px;padding:12px 14px;background:#fff8f7;border:1px solid rgba(0,0,0,0.03);cursor:pointer;user-select:none;transition:transform .12s ease,box-shadow .12s ease;display:flex;align-items:center;gap:10px;}
+.opt:hover{transform:translateY(-4px);box-shadow:0 6px 22px rgba(0,0,0,0.06);}
+.opt .tag{min-width:36px;height:36px;border-radius:8px;background:rgba(0,0,0,0.03);display:flex;align-items:center;justify-content:center;font-weight:700;}
+.opt.selected{outline:2px solid rgba(255,107,107,0.18);background:linear-gradient(90deg,#fff4f3,#fff8f7);}
+.controls{display:flex;justify-content:space-between;align-items:center;margin-top:10px;}
+.btn{background:var(--accent);color:#fff;padding:10px 14px;border-radius:10px;border:0;cursor:pointer;font-weight:700;}
+.btn.secondary{background:transparent;color:var(--accent);border:1px solid rgba(255,107,107,0.12);}
+.result{text-align:center;padding:18px;}
+.result .type{font-size:22px;font-weight:900;margin-top:8px;letter-spacing:1px;color:var(--accent);}
+.result .desc{margin-top:12px;color:var(--muted);line-height:1.6;}
+.breakdown{display:flex;gap:10px;justify-content:center;margin-top:14px;}
+.bar{background:#fff8f7;border-radius:10px;padding:10px 12px;min-width:130px;}
+.bar .label{font-size:13px;color:var(--muted);}
+.bar .score{font-weight:800;font-size:18px;margin-top:6px;color:#333;}
+footer{margin-top:18px;text-align:center;color:var(--muted);font-size:13px;}
+@media (max-width:560px){.wrap{padding:12px} header{gap:10px} .logo{width:54px;height:54px;font-size:18px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="logo">测</div>
+  <div>
+    <h1>关系三分测 — 你更像小三 / 原配 / 渣男？</h1>
+    <p class="lead">10 道题，三分钟完成。每题 3 个选项，选你最符合的一项。</p>
+  </div>
+</header>
+
+<main class="card" id="app">
+  <div id="start-screen">
+    <h2 style="margin:0 0 8px">开始测试</h2>
+    <p style="margin:0 0 16px;color:var(--muted)">诚实回答，结果更靠谱。你可以保密本次测评（仅存本地）。</p>
+    <div style="display:flex;gap:10px">
+      <button class="btn" id="btn-start">开始测验（10题）</button>
+      <button class="btn secondary" id="btn-load">加载上次结果</button>
+    </div>
+  </div>
+
+  <div id="quiz-screen" style="display:none">
+    <div class="progress"><i id="pg"></i></div>
+    <div class="question-wrap">
+      <div class="q-title" id="q-title">问题标题</div>
+      <div class="options" id="opts"></div>
+    </div>
+    <div class="controls">
+      <button class="btn secondary" id="btn-prev" style="visibility:hidden">上题</button>
+      <div>
+        <button class="btn secondary" id="btn-reset">重置本次</button>
+        <button class="btn" id="btn-next">下一题</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="result-screen" style="display:none">
+    <div class="result">
+      <div style="font-size:48px">🔍</div>
+      <div class="type" id="result-type">类型</div>
+      <div class="desc" id="result-desc"></div>
+      <div class="breakdown" id="breakdown"></div>
+      <div style="margin-top:18px;display:flex;gap:8px;justify-content:center">
+        <button class="btn" id="btn-retake">重新测一次</button>
+        <button class="btn secondary" id="btn-copy">复制结果文案</button>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer>免责声明：本测验仅供娱乐参考，不做专业心理诊断。</footer>
+</div>
+
+<script>
+const questions = [
+  {q:"1. 你的姓名首字母是？", opts:[
+      {txt:"ABCDEFGHI", score:{"小三":1}},
+      {txt:"JKLMNOPQR", score:{"渣男":1}},
+      {txt:"STUVWXYZ", score:{"原配":1}}
+  ]},
+  {q:"2. 你的姓名尾字母是？", opts:[
+      {txt:"ABCDEFGHI", score:{"小三":1}},
+      {txt:"JKLMNOPQR", score:{"渣男":1}},
+      {txt:"STUVWXYZ", score:{"原配":1}}
+  ]},
+  {q:"3. 你的姓名中间字母是？", opts:[
+      {txt:"ABCDEFGHI", score:{"小三":1}},
+      {txt:"JKLMNOPQR", score:{"渣男":1}},
+      {txt:"STUVWXYZ", score:{"原配":1}}
+  ]},
+  {q:"4. 当你在一段暧昧中，你最容易做什么？", opts:[
+      {txt:"讨好对方", score:{"小三":1}},
+      {txt:"沟通底线", score:{"原配":1}},
+      {txt:"保持若即若离", score:{"渣男":1}}
+  ]},
+  {q:"5. 如果对方开始疏远你，你会？", opts:[
+      {txt:"去哄", score:{"小三":1}},
+      {txt:"沟通修复", score:{"原配":1}},
+      {txt:"撤退", score:{"渣男":1}}
+  ]},
+  {q:"6. 朋友说你常为了感情牺牲自己，你怎么看？", opts:[
+      {txt:"可能吧", score:{"小三":1}},
+      {txt:"责任两人承担", score:{"原配":1}},
+      {txt:"随心而行", score:{"渣男":1}}
+  ]},
+  {q:"7. 发现对方有暧昧对象时，你会？", opts:[
+      {txt:"取悦对方", score:{"小三":1}},
+      {txt:"明确沟通", score:{"原配":1}},
+      {txt:"冷处理测试", score:{"渣男":1}}
+  ]},
+  {q:"8. 你更看重哪种关系状态？", opts:[
+      {txt:"被需要", score:{"小三":1}},
+      {txt:"稳定陪伴", score:{"原配":1}},
+      {txt:"自由选择", score:{"渣男":1}}
+  ]},
+  {q:"9. 恋爱中你处理冲突的方式通常是：", opts:[
+      {txt:"忍让妥协", score:{"小三":1}},
+      {txt:"沟通解决", score:{"原配":1}},
+      {txt:"逃避", score:{"渣男":1}}
+  ]},
+  {q:"10. 你在一段关系里最怕什么？", opts:[
+      {txt:"被忽视", score:{"小三":1}},
+      {txt:"失去信任", score:{"原配":1}},
+      {txt:"被束缚", score:{"渣男":1}}
+  ]}
+];
+
+const resultsMeta = {
+  "小三": {title:"小三型", short:"情感敏感、依赖他人的情绪反馈，容易为感情投入很多。", advice:["学会建立自我价值","练习设立边界","反思自己在关系中的需求"]},
+  "原配": {title:"原配型", short:"责任感强、追求稳定，会为了关係做出沟通与承担。", advice:["保持沟通但不要过度牺牲自己","把责任与期待说清楚","学会适度表达需要"]},
+  "渣男": {title:"渣男型", short:"偏好自由、回避承诺，擅长保持若即若离的关系模式。", advice:["练习承担情绪责任","反思对方感受","诚实面对自己的需求"]}
+};
+
+let idx = 0;
+const total = questions.length;
+const scores = {"小三":0,"原配":0,"渣男":0};
+const answers = new Array(total).fill(null);
+
+const startScreen = document.getElementById('start-screen');
+const quizScreen = document.getElementById('quiz-screen');
+const resultScreen = document.getElementById('result-screen');
+const btnStart = document.getElementById('btn-start');
+const btnLoad = document.getElementById('btn-load');
+const qTitle = document.getElementById('q-title');
+const optsWrap = document.getElementById('opts');
+const pg = document.getElementById('pg');
+const btnNext = document.getElementById('btn-next');
+const btnPrev = document.getElementById('btn-prev');
+const btnReset = document.getElementById('btn-reset');
+const resType = document.getElementById('result-type');
+const resDesc = document.getElementById('result-desc');
+const breakdown = document.getElementById('breakdown');
+const btnRetake = document.getElementById('btn-retake');
+const btnCopy = document.getElementById('btn-copy');
+
+function renderQuestion(i){
+  const item = questions[i];
+  qTitle.innerText = `Q${i+1}. ${item.q}`;
+  optsWrap.innerHTML='';
+  item.opts.forEach((o, oi)=>{
+    const div = document.createElement('div');
+    div.className='opt'+(answers[i]===oi?' selected':'');
+    div.tabIndex=0;
+    div.innerHTML=`<div class="tag">${String.fromCharCode(65+oi)}</div><div>${o.txt}</div>`;
+    div.onclick=()=>selectOption(i, oi);
+    div.onkeydown=(e)=>{if(e.key==='Enter') selectOption(i,oi)};
+    optsWrap.appendChild(div);
+  });
+  pg.style.width=`${Math.round((i/total)*100)}%`;
+  btnPrev.style.visibility = i===0?'hidden':'visible';
+  btnNext.innerText=i===total-1?'完成并查看结果':'下一题';
+  btnNext.disabled = answers[i]===null;
+}
+
+function selectOption(qi, oi){
+  answers[qi]=oi;
+  Array.from(optsWrap.children).forEach((c, idx)=>c.classList.toggle('selected', idx===oi));
+  btnNext.disabled = false;
+}
+
+function computeScores(){
+  for(let k in scores) scores[k]=0;
+  for(let i=0;i<total;i++){
+    const ans = answers[i];
+    if(ans===null) continue;
+    const sc = questions[i].opts[ans].score;
+    let weight = i<3?0.266667:0.028571;
+    for(let key in sc) scores[key]+=sc[key]*weight;
+  }
+}
+
+function showResult(){
+  computeScores();
+  const keys=Object.keys(scores);
+  keys.sort((a,b)=>scores[b]-scores[a]);
+  const top=keys[0];
+  const meta=resultsMeta[top];
+
+  resType.innerText=meta.title;
+  resDesc.innerHTML=`<strong>分析：</strong>${meta.short}<br><br><strong>建议：</strong><ul style="text-align:left;display:inline-block;margin:8px 0 0 0;padding-left:18px">${meta.advice.map(a=>`<li>${a}</li>`).join('')}</ul>`;
+
+  breakdown.innerHTML='';
+  keys.forEach(k=>{
+    const b=document.createElement('div');
+    b.className='bar';
+    b.innerHTML=`<div class="label">${k}</div><div class="score">${scores[k].toFixed(2)} 分</div>`;
+    breakdown.appendChild(b);
+  });
+
+  startScreen.style.display='none';
+  quizScreen.style.display='none';
+  resultScreen.style.display='block';
+  pg.style.width='100%';
+}
+
+btnStart.onclick=()=>{
+  startScreen.style.display='none';
+  resultScreen.style.display='none';
+  quizScreen.style.display='block';
+  idx=0;
+  for(let k in scores) scores[k]=0;
+  for(let i=0;i<total;i++) answers[i]=null;
+  renderQuestion(idx);
+};
+
+btnNext.onclick=()=>{ if(idx<total-1){idx++; renderQuestion(idx);} else showResult(); };
+btnPrev.onclick=()=>{ if(idx>0){idx--; renderQuestion(idx);} };
+btnReset.onclick=()=>{ if(confirm('确定重置本次测试吗？')) btnStart.click(); };
+btnRetake.onclick=()=>btnStart.click();
+btnCopy.onclick=()=>{
+  const text=`我在关系三分测中测试结果：${resType.innerText}`;
+  navigator.clipboard.writeText(text);
+  alert('结果文案已复制');
+};
+</script>
+</body>
+</html>
